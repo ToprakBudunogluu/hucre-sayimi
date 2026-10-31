@@ -1,3 +1,6 @@
+import sys
+sys.path.insert(0, "src")
+
 import numpy as np
 from skimage import io, measure
 from data_utils import find, decode
