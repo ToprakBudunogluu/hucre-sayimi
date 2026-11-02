@@ -112,7 +112,12 @@ Boş görüntüler:
 
 ## 7. Açık sorular / dikkat edilecek tuzaklar
 
-1. **Küçük iç nesneler (1005 adet < 30 piksel):** Nedeni bilinmiyor. Olasılıklar: gerçek enkaz/apoptotik parçacıklar, annotasyondaki kopuk pikseller ya da `decode` fonksiyonunun tek nesneyi `connectivity=1` yüzünden ikiye bölmesi. Yapılacak kontrol: `connectivity=1` ve `2` ile nesne sayısı farkı; rastgele ~20 küçük nesnenin yakın çekimi; başka etiketle temas edip etmedikleri. "5 pikselden küçük = gürültü" kuralı referansta sadece 11 nesneyi etkiliyor, yani gerçek eşik başka bir yerde olmalı.
+1. **~~Küçük iç nesneler (1005 adet < 30 piksel)~~ — ÇÖZÜLDÜ.** Bunlar `decode` hatası değil, referansta bilerek etiketlenmiş gerçek küçük nesneler. Kaynak: `explore/check_small_objects.py`.
+   - [ÖLÇÜLDÜ] `connectivity=1` / `2` farkı yalnızca 2 nesne (23.617 / 23.615); `decode` çekirdekleri bölmüyor.
+   - [ÖLÇÜLDÜ] Rastgele 20 yakın çekimin (seed=0) hepsinde floresan görüntüde karşılık gelen küçük parlak bir leke var.
+   - [ÖLÇÜLDÜ] 1005 küçük iç nesnenin 526'sı başka bir etikete temas ediyor (8-komşuluk), 479'u yalnız.
+   - [ÖLÇÜLDÜ] Alan çoğunlukla 10-30 piksel; sadece 56 tanesi < 10 piksel.
+   - Ekip kararı henüz yok. **[ÖNERİ]** Ana sonuç tam referansla (küçük nesneler dahil) raporlansın; ikincil olarak `min_ref_area` süpürmesi (referanstan belirli alanın altındaki nesneleri çıkararak) sonucun bu eşiğe duyarlılığı gösterilsin.
 2. **Boş görüntüler:** Otsu her histogramı ikiye böler. Boş bir görüntüde gürültüyü "hücre" diye keser ve onlarca sahte nesne üretir. Eşiklemeden önce **"bu görüntüde sinyal var mı"** kontrolü şart (ör. p99 ile arka plan seviyesi karşılaştırması). Ayrıca referans sayısı 0 olan görüntüde yüzdesel hata sıfıra bölünür; metriği buna göre yaz.
 3. **Normalizasyon yöntemi:** Görüntü başına yapılmalı (hücre parlaklığı 12 kat değişiyor) ama yöntem (min-max, yüzdelik kırpma vb.) henüz seçilmedi.
 4. **Maske çözme doğrulaması:** Toplam sayının "yaklaşık 23.000" ile uyuşması yeterli kanıt değil. Birkaç görüntüde etiketli sonucu gözle kontrol etmek faydalı.
@@ -127,7 +132,8 @@ hucre-sayimi/
 │   └── data_utils.py      # find(folder, *patterns), decode(mask) -> etiket matrisi
 ├── explore/               # tek seferlik keşif scriptleri (pipeline'a girmez)
 │   ├── inspect_data.py    # veri okuma, maske çözme, genel istatistik, önizleme
-│   └── inspect2.py        # kenar / küçük nesne / boş görüntü / parlaklık analizi
+│   ├── inspect2.py        # kenar / küçük nesne / boş görüntü / parlaklık analizi
+│   └── check_small_objects.py  # küçük iç nesneler: connectivity 1/2, temas, yakın çekimler (results/small_objects/)
 ├── data/                  # Git'te yok
 ├── results/               # Git'te yok (preview.png burada üretilir)
 ├── requirements.txt
