@@ -45,10 +45,10 @@ python -m venv .venv
 # Linux/macOS (bash/zsh):      source .venv/bin/activate
 # Linux (fish):                source .venv/bin/activate.fish
 # Windows (PowerShell):        .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python -m pip install -e ".[experiments,test]"
 ```
 
-`data/`, `results/`, `.venv/` Git'e **girmiyor** (`.gitignore`). Veriyi herkes kendisi indirir.
+`data/`, `results/`, `build/`, `dist/` ve `.venv/` Git'e **girmiyor** (`.gitignore`). Veriyi herkes kendisi indirir.
 
 ## 4. Veri
 
@@ -79,7 +79,7 @@ Kaynak: `explore/inspect_data.py`, `explore/inspect2.py` (proje kökünden çal�
 | Görüntü | `uint16`, 520×696. **Gerçek değer aralığı 12 bit** (max 4095). Piksellerin ~%98'i 133-926 aralığında → düz görüntülendiğinde neredeyse siyah görünür. Bu normal. |
 | Parlaklık | Görüntü başına p1 (arka plan): medyan 134 (122-164), sabit. Görüntü başına p99: min 160, medyan 936, max 1974 → **hücre parlaklığı görüntüden görüntüye ~12 kat değişiyor**. Normalizasyon görüntü başına yapılmalı. |
 | Maske formatı | RGBA PNG, `uint8`, (520, 696, 4). Arka plan siyah + 3 renk. Birbirine değen çekirdekler farklı renklerle işaretli. |
-| Maske çözme | Her rengi ayrı ayrı bağlı bileşenlere bölüp numaralandırma (`src/data_utils.py::decode`, `connectivity=1`). |
+| Maske çözme | Her rengi ayrı ayrı bağlı bileşenlere bölüp numaralandırma (`src/hucre_sayimi/evaluation/reference.py::decode`, `connectivity=1`). |
 | Toplam nesne | 23.617 (veri seti sayfasında "yaklaşık 23.000" yazıyor; bu sadece kaba bir tutarlılık kontrolü, çözme doğruluğunun kanıtı değil) |
 | Görüntü başına nesne | min 0, medyan 125, max 231 → çok yoğun görüntüler |
 | Nesne alanı | Medyan 625 piksel (~28 piksel çaplı daire). İç nesneler medyan 652, kenar nesneleri medyan 370. |
@@ -126,43 +126,13 @@ Boş görüntüler:
 
 ## 8. Mevcut repo yapısı
 
-```
-hucre-sayimi/
-├── src/
-│   ├── data_utils.py      # find(folder, *patterns), decode(mask) -> etiket matrisi
-│   ├── pipeline.py        # pipeline(image, params) -> (etiket matrisi, sayı); DEFAULT_PARAMS (baseline), FINAL_PARAMS (seçilen)
-│   ├── evaluate.py        # count_metrics: MAE, MAPE, işaretli hata, toplam sapma, Pearson r
-│   ├── evaluate_seg.py    # IoU matrisi, Macar eşleştirme, TP/FP/FN, P/R/F1 (eşik 0.5/0.7/0.9), min_ref_area, aggregate
-│   └── selection.py       # skor, eşli bootstrap, eşdeğerlik (12.6 / 12.9 seçimleri)
-├── tests/
-│   ├── test_evaluate_seg.py   # pytest: evaluate_seg için sentetik birim testleri
-│   └── test_pipeline.py       # pytest: boş görüntü, ayrık diskler, watershed bölmesi, return_steps
-├── explore/               # tek seferlik keşif / deney scriptleri (pipeline'a girmez)
-│   ├── inspect_data.py    # veri okuma, maske çözme, genel istatistik, önizleme
-│   ├── inspect2.py        # kenar / küçük nesne / boş görüntü / parlaklık analizi
-│   ├── check_small_objects.py  # küçük iç nesneler: connectivity 1/2, temas, yakın çekimler (results/small_objects/)
-│   ├── check_empty.py     # boş görüntüler p99 / p99.9 / oran ile ayrılabilir mi
-│   ├── check_saturation.py    # doygun piksel betimlemesi (results/saturation.csv)
-│   ├── make_split.py      # katmanlı ayar/test bölmesi -> split.json
-│   ├── run_baseline.py    # baseline, yalnız ayar kümesi (results/baseline_tune.csv)
-│   ├── run_watershed_grid.py  # watershed ızgarası + bootstrap, yalnız ayar kümesi (results/watershed_grid*.csv)
-│   ├── analyze_fn.py      # FN referans nesnelerinin sınıflandırılması, yalnız ayar kümesi
-│   ├── select_watershed.py    # 12.6 kuralıyla watershed seçimi (results/watershed_selection.csv)
-│   ├── run_filter_grid.py     # filtre/eşik ızgarası + seçim, yalnız ayar kümesi (results/filter_grid*.csv)
-│   ├── run_test.py        # TEST kümesi, tek koşum (results/test_*.csv)
-│   └── make_figures.py    # rapor şekilleri (results/figures/)
-├── data/                  # Git'te yok
-├── results/               # Git'te yok
-├── split.json             # ayar/test bölmesi (Git'te)
-├── requirements.txt
-├── .gitignore
-└── CONTEXT.md
-```
+- `src/hucre_sayimi/`: görüntü işleme hattı, değerlendirme ve PySide6 arayüzü.
+- `experiments/`: sürümlenen ayar/test bölmesi ve deneyleri üreten betikler.
+- `explore/`: keşif ve tanılama betikleri.
+- `tests/` ve `demo/`: birim testleri ve örnek uygulama girdileri.
+- `data/`, `results/`, `build/` ve `dist/`: sırasıyla yerel veri, deney çıktıları, paketleme ara dosyaları ve dağıtım paketleri.
 
-- Scriptleri **proje kökünden** çalıştırın (`python explore/inspect2.py`); veri yolları köke göre.
-- `explore/` scriptleri `src`'yi içe aktarmak için dosya başında `import sys; sys.path.insert(0, "src")` kullanır.
-- Testler: `python -m pytest tests/`
-- Henüz **yazılmamış** olanlar: arayüz (ekip arkadaşı; `pipeline(im, FINAL_PARAMS, return_steps=True)` kullanmalı).
+Kurulum, çalıştırma sırası ve paketleme komutu [README.md](README.md) dosyasında.
 
 ## 9. İş bölümü ve Git akışı [ÖNERİ]
 
@@ -193,7 +163,7 @@ Ekip arkadaşının Gemini ile yaptığı konuşmanın özeti ayrıca değerlend
 ## 12. Ayar/test bölmesi, doygunluk, baseline (2026-11-10)
 
 ### 12.1 Bölme [ÖLÇÜLDÜ]
-`explore/make_split.py` → `split.json`. Katmanlı ve deterministik:
+`experiments/make_split.py` → `experiments/split.json`. Katmanlı ve deterministik:
 - 3 boş görüntüden 1'i ayar (`IXMtest_L10_s6`), 2'si test kümesinde. Hangisinin ayara gideceğini seed=0 seçer; seed denenmedi.
 - Boş olmayan 197 görüntü referans nesne sayısına göre sıralanır (eşitlikte dosya adı); her 5'li bloğun 3. elemanı ayara, diğer dördü teste → 39 ayar, 158 test.
 
@@ -213,17 +183,17 @@ Testte yalnız 2 boş görüntü var: boş görüntü korumasını istatistiksel
 - **F22/L11'e göre parametre ayarı YAPILMAYACAK.** Ayar kümesinde bu tür bir artefakt yok, dolayısıyla normalizasyonun bu duruma etkisi ayar kümesinde ölçülemez. F22, eski bölmede ayar kümesindeyken teşhis edildi (parlak artefakt Otsu eşiğini yukarı itiyor; 152 hücreden 2'si bulundu); raporda belirtilecek.
 
 ### 12.3 Baseline [ÖLÇÜLDÜ]
-`explore/run_baseline.py`, ayar kümesi (n=40), Gauss σ=1 → Otsu → açma/kapama r=1 → delik doldurma → `min_area`=10, watershed yok. Tek koşum, ızgara araması değil.
+`experiments/run_baseline.py`, ayar kümesi (n=40), Gauss σ=1 → Otsu → açma/kapama r=1 → delik doldurma → `min_area`=10, watershed yok. Tek koşum, ızgara araması değil.
 - **MAE 26.7, Pearson r 0.888, toplam %23.0 eksik** (3571 / 4640); 39 boş olmayanın hepsinde eksik sayım.
 - Yalnız boş olmayanlar (n=39): MAE 27.4, r 0.862. Boş görüntü (0,0) "bedava" noktadır; raporda hangisinin kullanıldığı açıkça yazılmalı.
-- Segmentasyon (`src/evaluate_seg.py`, `min_ref_area`=0, micro): IoU≥0.5'te P 0.892, R 0.686, F1 0.776.
+- Segmentasyon (`src/hucre_sayimi/evaluation/segmentation.py`, `min_ref_area`=0, micro): IoU≥0.5'te P 0.892, R 0.686, F1 0.776.
 
 ### 12.4 Kod tarafından seçilmiş, ekip kararı OLMAYAN ayarlar [ÖNERİ]
 - **Boş görüntü kuralı:** p99.9/p1 ≥ 2.0 → 0 nesne. 3 boş örnekten çıkarıldı. [ÖLÇÜLDÜ] p99.9/p1: boşlarda en fazla 1.35, boş olmayanlarda en az 6.26 (p99/p1 için 1.31 / 4.49). Kural değil gözlem olarak raporlanmalı.
 - **Normalizasyon:** görüntü başına p1–p99.9 yüzdelik kırpma → [0, 1]. Kırpma Otsu ile etkileşir (doğrusal ölçeklemenin aksine).
 
 ### 12.5 Watershed ızgarası, 1. tur (19 kombinasyon, ayar kümesi n=40) [ÖLÇÜLDÜ]
-`explore/run_watershed_grid.py` → `results/watershed_grid.csv`. Watershed dışındaki parametreler varsayılan (Gauss σ=1, Otsu, açma/kapama r=1, `min_area`=10). F1 micro, `min_ref_area`=0.
+`experiments/run_watershed_grid.py` → `results/watershed_grid.csv`. Watershed dışındaki parametreler varsayılan (Gauss σ=1, Otsu, açma/kapama r=1, `min_area`=10). F1 micro, `min_ref_area`=0.
 - **Baseline F1@0.5 = 0.776** (P 0.892, R 0.686).
 - 18 watershed kombinasyonundan **14'ünde F1@0.5 = 0.842–0.883** (12'si ≥ 0.85). Kalan 4'ü < 0.80: plm σ=0 md=5 (0.798) ve **h_maxima σ=0** (h=1/2/3: 0.793 / 0.783 / 0.767).
 - **h_maxima σ=0 aşırı bölüyor:** precision 0.785–0.792 (baseline'dan düşük), 15–27 görüntüde fazla sayım, 2–5 görüntüde hata baseline'dan kötü.
@@ -240,7 +210,7 @@ Testte yalnız 2 boş görüntü var: boş görüntü korumasını istatistiksel
 **Ek (2026-11-30, 2. tur sonuçları GÖRÜLDÜKTEN SONRA yazıldı):** 4. maddedeki "küçük kombinasyon numarası" iki turda da 0'dan başladığı için belirsizdi. Koşum sırasına göre genel numaralama kullanıldı: 1. tur 0–18, 2. tur 19–28 (yerel numara + 19). Bu sonucu etkilemedi: eşdeğer iki aday var ve |toplam sapma|ları farklı (12.7).
 
 ### 12.7 Watershed seçimi [ÖLÇÜLDÜ] (2026-11-30)
-`explore/select_watershed.py` → `results/watershed_selection.csv`. Girdi: iki turun `*_per_image.csv` dosyaları; bootstrap indeks matrisi `run_watershed_grid.py` ile aynı.
+`experiments/select_watershed.py` → `results/watershed_selection.csv`. Girdi: iki turun `*_per_image.csv` dosyaları; bootstrap indeks matrisi `run_watershed_grid.py` ile aynı.
 - **B = #13 `hmax σ=1 h=1`**: skor 0.8576 (F1@0.5 0.883, F1@0.7 0.832), toplam sapma −578.
 - B'ye eşdeğer yalnızca **#28 `hmax σ=1 h=0.5`** çıktı: skor 0.8566, fark 0.0010, %95 aralık [−0.0038, 0.0049]. Diğer 27'sinin aralığı 0'ın tamamen üstünde. En yakın üçüncü aday #6 `plm σ=1 md=10`, aralığı [0.0009, 0.0076].
 - **Seçilen: #28 `hmax σ=1 h=0.5`**: F1@0.5 0.884, F1@0.7 0.829, MAE 11.70, toplam sapma −466 (%−10.0). Eksik sayım hâlâ sistematik.
@@ -259,12 +229,12 @@ Testte yalnız 2 boş görüntü var: boş görüntü korumasını istatistiksel
 
 ### 12.9 Filtre / eşikleme ızgarası ve test koşumu — kural [ÖNERİ], sonuçlar görülmeden ÖNCE yazıldı (2026-11-30)
 Toprak onayladı (teknik ayrıntı Claude'un önerisi). Ön rapordaki Gauss/medyan ve Otsu/adaptif karşılaştırmaları için.
-1. **Izgara** (`explore/run_filter_grid.py`, yalnız ayar kümesi), watershed #28'de sabit (`h_maxima`, σ=1, h=0.5), diğer parametreler varsayılan:
+1. **Izgara** (`experiments/run_filter_grid.py`, yalnız ayar kümesi), watershed #28'de sabit (`h_maxima`, σ=1, h=0.5), diğer parametreler varsayılan:
    - filtre ∈ {Gauss σ=1, Gauss σ=2, medyan 3, medyan 5}
    - eşik ∈ {Otsu} ∪ {adaptif: blok 51/101/151 × offset 0/−0.02/−0.05} (normalize ölçek; negatif offset eşiği yükseltir)
    - 4 × 10 = 40 kombinasyon. #0 = varsayılan (Gauss σ=1 + Otsu) = 12.7'deki seçim.
 2. **Seçim:** 12.6'daki skor, aynı bootstrap (1000, seed=0, aynı indeks matrisi) ve eşdeğerlik tanımı. **Varsayılan #0, B'ye eşdeğerse #0 kalır**; değilse eşdeğerler arasından en küçük |toplam sapma|, eşitlikte küçük numara.
-3. **Test kümesi, tek koşum** (`explore/run_test.py`). Raporlanacak satırlar şimdiden sabit; test sonucuna göre hiçbir şey seçilmez:
+3. **Test kümesi, tek koşum** (`experiments/run_test.py`). Raporlanacak satırlar şimdiden sabit; test sonucuna göre hiçbir şey seçilmez:
    - **F (final):** 2. adımda seçilen kombinasyon.
    - **Watershed yok:** F ile aynı, `use_watershed=False`.
    - **Filtre türü değişik:** F Gauss ise ızgaradaki en yüksek skorlu medyanlı kombinasyon (F'nin eşiğiyle), F medyan ise en yüksek skorlu Gauss'lu. Seçim ayar kümesinde yapılır.
@@ -274,7 +244,7 @@ Toprak onayladı (teknik ayrıntı Claude'un önerisi). Ön rapordaki Gauss/medy
    - **Zorluk düzeyleri (ön rapor madde 8), yalnız F için:** test kümesi (a) referans nesne sayısına göre üçte birlik dilimler (seyrek/orta/yoğun), (b) görüntü p99 parlaklığına göre üçte birlik dilimler (sönük/orta/parlak); ayrıca adıyla: 2 boş görüntü (sahte nesne sayısı) ve 2 doygun görüntü (F22_s6, L11_s4). Dilim başına MAE, toplam sapma, micro F1@0.5/0.7.
 
 ### 12.10 Filtre / eşikleme ızgarası sonuçları [ÖLÇÜLDÜ] (2026-11-30)
-`explore/run_filter_grid.py` → `results/filter_grid.csv`, `results/filter_grid_per_image.csv`. Yaklaşık 1 dakika sürdü (paralel).
+`experiments/run_filter_grid.py` → `results/filter_grid.csv`, `results/filter_grid_per_image.csv`. Yaklaşık 1 dakika sürdü (paralel).
 - **B = #26 `medyan 3 | adaptif b=101 o=−0.05`**: skor 0.8879. Eşdeğerler: #9, 25, 26, 28, 29, 36, 39. **Varsayılan #0 eşdeğer değil** (skor 0.8566, fark aralığı [0.024, 0.039]).
 - **Seçilen F = #25 `medyan 3 | adaptif b=101 o=−0.02`** (+ watershed #28): F1@0.5 0.908 (P 0.931, R 0.887), F1@0.7 0.861, F1@0.9 0.631, MAE 7.0, toplam sapma −218 (%−4.7), 12 fazla / 26 eksik sayım.
 - Adaptif eşik, Otsu'ya göre recall'u artırıyor (0.840 → 0.887). 12.8'deki sönük nesneler bu yüzden kısmen kurtuluyor olabilir; FN analizi F için tekrarlanmadı.
@@ -284,7 +254,7 @@ Toprak onayladı (teknik ayrıntı Claude'un önerisi). Ön rapordaki Gauss/medy
 - Gauss/medyan farkı küçük: aynı eşikte medyan 3 hafif önde (ör. b101 o−0.02: 0.8845 vs Gauss σ1 0.8793).
 
 ### 12.11 TEST KÜMESİ sonuçları [ÖLÇÜLDÜ] (2026-11-30, tek koşum)
-`explore/run_test.py` → `results/test_summary.csv`, `test_per_image.csv`, `test_min_ref_area.csv`, `test_strata.csv`. n=160 (158 boş olmayan). Satırlar 12.9'daki gibi; parantezler test kümesinde bootstrap %95 aralığı (1000, seed=0). Not: özel dilimdeki F22 dosya adı eşleşmesi düzeltilip script yeniden koşuldu. Hat deterministik olduğu için özet tablo birebir aynı çıktı, değişen yalnız o dilim satırı.
+`experiments/run_test.py` → `results/test_summary.csv`, `test_per_image.csv`, `test_min_ref_area.csv`, `test_strata.csv`. n=160 (158 boş olmayan). Satırlar 12.9'daki gibi; parantezler test kümesinde bootstrap %95 aralığı (1000, seed=0). Not: özel dilimdeki F22 dosya adı eşleşmesi düzeltilip script yeniden koşuldu. Hat deterministik olduğu için özet tablo birebir aynı çıktı, değişen yalnız o dilim satırı.
 
 | Satır | MAE | toplam sapma | r | F1@0.5 | F1@0.7 | F1@0.9 |
 |---|---|---|---|---|---|---|
@@ -310,7 +280,11 @@ Toprak onayladı (teknik ayrıntı Claude'un önerisi). Ön rapordaki Gauss/medy
 - **Doygun görüntüler:** F22_s6_w1F4C7ADE4 152 → 149 (F1@0.5 0.910; eski bölmede baseline 152'den 2'sini bulmuştu, adaptif eşik bu artefaktı çözüyor). L11_s4 169 → 166 (0.860).
 
 ### 12.12 Kalan işler
-- Arayüz (ekip arkadaşı, masaüstü, `FINAL_PARAMS`).
-- ~~Rapor için şekiller~~: `explore/make_figures.py` → `results/figures/` (fig1 hat adımları, fig2 watershed var/yok, fig3 en kötü görüntüler, fig4 test özeti, fig5 min_ref_area).
+- Masaüstü arayüzü tek TIFF üzerinde `FINAL_PARAMS` ile analiz ve watershed açık/kapalı karşılaştırması yapar. Sonraki adımlar filtre ve eşikleme karşılaştırmaları ile deney grafikleri.
+- ~~Rapor için şekiller~~: `experiments/make_figures.py` → `results/figures/` (fig1 hat adımları, fig2 watershed var/yok, fig3 en kötü görüntüler, fig4 test özeti, fig5 min_ref_area).
 - Rapor ve sunum metni.
 - BBBC005 bulanıklık deneyi (isteğe bağlı, 4.2).
+
+### 12.13 Masaüstü arayüzü
+
+**Analiz Et**, orijinal TIFF'in yanında tespit edilen çekirdeklerin sınırlarını ve toplam sayıyı gösterir. **Watershed Karşılaştır** aynı TIFF'i aynı filtre ve eşikleme ayarlarıyla iki kez işler. Sayım farkı, watershed açıkken bulunan sayıdan kapalıyken bulunan sayının çıkarılmasıyla hesaplanır. Kurulum ve demo örnekleri [README.md](README.md) dosyasında.

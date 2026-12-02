@@ -15,8 +15,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+desktop = ["PySide6>=6.8,<7"]
 experiments = ["matplotlib==3.11.2", "pandas==3.1.0"]
 test = ["pytest==9.2.0"]
+bundle = ["PyInstaller>=6.17,<7"]
+
+[project.gui-scripts]
+hucre-sayimi = "hucre_sayimi.desktop.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
