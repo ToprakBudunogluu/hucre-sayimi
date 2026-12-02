@@ -1,15 +1,6 @@
-from pathlib import Path
 import numpy as np
 from skimage import measure
 
-ROOT = Path("data/bbbc039")
-
-def find(folder, *patterns):
-    out = []
-    for pat in patterns:
-        out += [p for p in (ROOT / folder).rglob(pat)
-                if "__MACOSX" not in p.parts and not p.name.startswith("._")]
-    return sorted(out)
 
 def decode(mask):
     """Renk kodlu maskeyi, her çekirdeği ayrı tamsayı olan etiket matrisine çevirir."""

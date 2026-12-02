@@ -1,6 +1,5 @@
 """Değerlendirme metrikleri. Şimdilik yalnızca sayım düzeyi (IoU eşleştirme sonra)."""
 import numpy as np
-import pandas as pd
 
 
 def count_metrics(n_ref, n_pred):
@@ -33,4 +32,6 @@ def count_metrics(n_ref, n_pred):
 
 
 def format_metrics(m):
+    import pandas as pd
+
     return pd.Series(m).to_string(float_format=lambda x: f"{x:.3f}")

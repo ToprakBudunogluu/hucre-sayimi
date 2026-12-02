@@ -1,8 +1,8 @@
 """Watershed parametre ızgarası, YALNIZCA ayar kümesinde. En iyiyi SEÇMEZ, sadece tablo üretir.
 
 Kullanım (proje kökünden):
-  python explore/run_watershed_grid.py coarse   # 1. tur, 19 kombinasyon
-  python explore/run_watershed_grid.py fine     # 2. tur (SON), 10 kombinasyon
+  python -m experiments.run_watershed_grid coarse   # 1. tur, 19 kombinasyon
+  python -m experiments.run_watershed_grid fine     # 2. tur (SON), 10 kombinasyon
 
 Çıktılar (tur = coarse | fine):
   results/watershed_grid.csv / watershed_grid_fine.csv              kombinasyon başına özet
@@ -13,7 +13,6 @@ bir kez üretilir ve tüm kombinasyonlarda (iki turda da) aynıdır -> eşli kar
 (CONTEXT.md 12.6). Micro F1, her tekrarda TP/FP/FN toplanarak hesaplanır.
 """
 import sys
-sys.path.insert(0, "src")
 
 import itertools
 import json
@@ -21,10 +20,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from skimage import io
-from data_utils import ROOT, decode
-from pipeline import pipeline
-from evaluate import count_metrics
-from evaluate_seg import evaluate_image, aggregate
+from hucre_sayimi.evaluation.reference import decode
+from hucre_sayimi.pipeline import pipeline
+from hucre_sayimi.evaluation.count import count_metrics
+from hucre_sayimi.evaluation.segmentation import evaluate_image, aggregate
+from experiments.paths import DATASET_ROOT, RESULTS_DIR, SPLIT_FILE
 
 THRESHOLDS = (0.5, 0.7, 0.9)
 N_BOOT, BOOT_SEED = 1000, 0
@@ -80,11 +80,11 @@ print(f"Izgara '{round_}' ({len(GRID)} kombinasyon; diğer parametreler varsayı
 for i, g in enumerate(GRID):
     print(f"  {i:2d}  {tag(g)}")
 
-names = json.load(open("split.json"))["tune"]          # sıralı -> bootstrap indeksleri sabit
+names = json.loads(SPLIT_FILE.read_text())["tune"]          # sıralı -> bootstrap indeksleri sabit
 data = []
 for name in names:
-    im = io.imread(next((ROOT / "images").rglob(name)))
-    ref = decode(io.imread(next((ROOT / "masks").rglob(Path(name).stem + ".png"))))
+    im = io.imread(next((DATASET_ROOT / "images").rglob(name)))
+    ref = decode(io.imread(next((DATASET_ROOT / "masks").rglob(Path(name).stem + ".png"))))
     data.append((name, im, ref))
 boot_idx = np.random.default_rng(BOOT_SEED).integers(0, len(names), size=(N_BOOT, len(names)))
 
@@ -129,9 +129,9 @@ for i, g in enumerate([{"use_watershed": False}] + GRID if round_ == "fine" else
     print(f"  bitti {combo:2d}/{len(GRID) - 1}", end="\r")
 
 out = pd.DataFrame(summary)
-Path("results").mkdir(exist_ok=True)
-out.to_csv(f"results/watershed_grid{SUFFIX[round_]}.csv", index=False)
-pd.concat(per_image).to_csv(f"results/watershed_grid{SUFFIX[round_]}_per_image.csv", index=False)
+RESULTS_DIR.mkdir(exist_ok=True)
+out.to_csv(RESULTS_DIR / f"watershed_grid{SUFFIX[round_]}.csv", index=False)
+pd.concat(per_image).to_csv(RESULTS_DIR / f"watershed_grid{SUFFIX[round_]}_per_image.csv", index=False)
 
 pd.set_option("display.width", 250)
 print(f"\nAyar kümesi (n={len(names)}), kombinasyon sırasıyla (SIRALANMADI, seçim yapılmadı):")

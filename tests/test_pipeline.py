@@ -1,9 +1,6 @@
-import sys
-sys.path.insert(0, "src")
-
 import numpy as np
 import pytest
-from pipeline import pipeline, DEFAULT_PARAMS, FINAL_PARAMS
+from hucre_sayimi.pipeline import pipeline, DEFAULT_PARAMS, FINAL_PARAMS
 
 
 def disk_image(centers, r=12, shape=(120, 160), bg=130, fg=900, seed=0):

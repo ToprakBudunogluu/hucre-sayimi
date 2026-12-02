@@ -1,12 +1,9 @@
 import math
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from evaluate_seg import aggregate, evaluate_image, iou_matrix, match, remove_small  # noqa: E402
+from hucre_sayimi.evaluation.segmentation import aggregate, evaluate_image, iou_matrix, match, remove_small
 
 
 def two_squares():

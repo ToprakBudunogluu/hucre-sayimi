@@ -5,10 +5,8 @@ Seçim: 12.6 skoru + eşli bootstrap eşdeğerliği; #0 B'ye eşdeğerse #0, de�
 en küçük |toplam sapma|, eşitlikte küçük numara.
 
 Çıktılar: results/filter_grid.csv (özet + seçim), results/filter_grid_per_image.csv
-Proje kökünden:  python explore/run_filter_grid.py
+Proje kökünden:  python -m experiments.run_filter_grid
 """
-import sys
-sys.path.insert(0, "src")
 
 import itertools
 import json
@@ -18,11 +16,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from skimage import io
-from data_utils import ROOT, decode
-from pipeline import pipeline
-from evaluate import count_metrics
-from evaluate_seg import evaluate_image
-from selection import boot_indices, combo_scores, paired_equivalence
+from hucre_sayimi.evaluation.reference import decode
+from hucre_sayimi.pipeline import pipeline
+from hucre_sayimi.evaluation.count import count_metrics
+from hucre_sayimi.evaluation.segmentation import evaluate_image
+from experiments.selection import boot_indices, combo_scores, paired_equivalence
+from experiments.paths import DATASET_ROOT, RESULTS_DIR, SPLIT_FILE
 
 THRESHOLDS = (0.5, 0.7, 0.9)
 WATERSHED = {"use_watershed": True, "marker_method": "h_maxima", "dist_smooth_sigma": 1.0, "h": 0.5}
@@ -39,14 +38,14 @@ def tag(g):
     return f"{f} | {t}"
 
 
-NAMES = json.load(open("split.json"))["tune"]
+NAMES = json.loads(SPLIT_FILE.read_text())["tune"]
 _DATA = {}
 
 
 def _load(name):
     if name not in _DATA:
-        im = io.imread(next((ROOT / "images").rglob(name)))
-        ref = decode(io.imread(next((ROOT / "masks").rglob(Path(name).stem + ".png"))))
+        im = io.imread(next((DATASET_ROOT / "images").rglob(name)))
+        ref = decode(io.imread(next((DATASET_ROOT / "masks").rglob(Path(name).stem + ".png"))))
         _DATA[name] = (im, ref)
     return _DATA[name]
 
@@ -93,9 +92,9 @@ if __name__ == "__main__":
         why = "#0 eşdeğer değil -> eşdeğerler arasında en küçük |toplam sapma|"
     out["chosen"] = out.gid == chosen
 
-    Path("results").mkdir(exist_ok=True)
-    per.to_csv("results/filter_grid_per_image.csv", index=False)
-    out.to_csv("results/filter_grid.csv", index=False)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    per.to_csv(RESULTS_DIR / "filter_grid_per_image.csv", index=False)
+    out.to_csv(RESULTS_DIR / "filter_grid.csv", index=False)
     pd.set_option("display.width", 250)
     cols = ["gid", "tag", "P_05", "R_05", "F1_05", "F1_07", "F1_09", "MAE", "total_signed",
             "n_over", "n_under", "score", "diff_ci_lo", "diff_ci_hi", "equiv_B", "chosen"]

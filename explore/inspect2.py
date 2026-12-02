@@ -1,9 +1,7 @@
-import sys
-sys.path.insert(0, "src")
-
 import numpy as np
 from skimage import io, measure
-from data_utils import find, decode
+from hucre_sayimi.evaluation.reference import decode
+from experiments.paths import find
 
 imgs = find("images", "*.tif", "*.tiff")
 masks = {p.stem: p for p in find("masks", "*.png")}

@@ -14,10 +14,8 @@ Göreli parlaklık = (R'nin ham ortalama yoğunluğu - p1) / (görüntüdeki ref
 ortalama yoğunluklarının medyanı - p1). p1 = görüntünün arka plan seviyesi.
 
 Çıktılar: results/fn_objects.csv (nesne başına), ekrana özet tablolar.
-Proje kökünden:  python explore/analyze_fn.py
+Proje kökünden:  python -m explore.analyze_fn
 """
-import sys
-sys.path.insert(0, "src")
 
 import json
 from pathlib import Path
@@ -25,9 +23,10 @@ import numpy as np
 import pandas as pd
 from scipy import ndimage as ndi
 from skimage import io
-from data_utils import ROOT, decode
-from pipeline import pipeline
-from evaluate_seg import iou_matrix, match
+from hucre_sayimi.evaluation.reference import decode
+from hucre_sayimi.pipeline import pipeline
+from hucre_sayimi.evaluation.segmentation import iou_matrix, match
+from experiments.paths import DATASET_ROOT, RESULTS_DIR, SPLIT_FILE
 
 T = 0.5
 COMBOS = {
@@ -51,11 +50,11 @@ def ref_object_table(im, ref):
     return pd.DataFrame({"ref_id": ids, "area": area, "border": border[1:], "rel_brightness": rel})
 
 
-names = json.load(open("split.json"))["tune"]
+names = json.loads(SPLIT_FILE.read_text())["tune"]
 data = []
 for name in names:
-    im = io.imread(next((ROOT / "images").rglob(name)))
-    ref = decode(io.imread(next((ROOT / "masks").rglob(Path(name).stem + ".png"))))
+    im = io.imread(next((DATASET_ROOT / "images").rglob(name)))
+    ref = decode(io.imread(next((DATASET_ROOT / "masks").rglob(Path(name).stem + ".png"))))
     if ref.max() == 0:
         continue                                  # boş görüntüde FN olamaz
     data.append((name, im, ref, ref_object_table(im, ref)))
@@ -96,8 +95,8 @@ for combo, params in COMBOS.items():
 
 fn = pd.DataFrame(rows)
 fn["area_bin"] = pd.cut(fn.area, AREA_BINS, right=False, labels=AREA_LABELS)
-Path("results").mkdir(exist_ok=True)
-fn.to_csv("results/fn_objects.csv", index=False)
+RESULTS_DIR.mkdir(exist_ok=True)
+fn.to_csv(RESULTS_DIR / "fn_objects.csv", index=False)
 
 
 def describe(g):

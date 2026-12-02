@@ -1,20 +1,18 @@
 """Rapor şekilleri (TEST kümesi sonuçlarından; yeni seçim yapmaz). Çıktı: results/figures/*.png
-Önce explore/run_test.py koşulmuş olmalı. Proje kökünden:  python explore/make_figures.py
+Önce experiments/run_test.py koşulmuş olmalı. Proje kökünden:  python -m experiments.make_figures
 """
-import sys
-sys.path.insert(0, "src")
 
-from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from skimage import io, segmentation, color
-from data_utils import ROOT, decode
-from pipeline import pipeline, FINAL_PARAMS
+from hucre_sayimi.evaluation.reference import decode
+from hucre_sayimi.pipeline import pipeline, FINAL_PARAMS
+from experiments.paths import DATASET_ROOT, RESULTS_DIR
 
-OUT = Path("results/figures")
+OUT = RESULTS_DIR / "figures"
 OUT.mkdir(parents=True, exist_ok=True)
 BLUE, ORANGE, GRAY, TEXT, TEXT2 = "#257de0", "#f47230", "#9c9c9c", "#191919", "#666666"
 plt.rcParams.update({"font.size": 10, "axes.edgecolor": "#cccccc", "axes.labelcolor": TEXT2,
@@ -23,8 +21,8 @@ plt.rcParams.update({"font.size": 10, "axes.edgecolor": "#cccccc", "axes.labelco
 
 
 def load(prefix):
-    ip = next((ROOT / "images").rglob(prefix + "*.tif"))
-    mp = next((ROOT / "masks").rglob(ip.stem + ".png"))
+    ip = next((DATASET_ROOT / "images").rglob(prefix + "*.tif"))
+    mp = next((DATASET_ROOT / "masks").rglob(ip.stem + ".png"))
     return ip.stem, io.imread(ip), decode(io.imread(mp))
 
 
@@ -49,7 +47,7 @@ def off(ax, title):
     ax.axis("off")
 
 
-per = pd.read_csv("results/test_per_image.csv")
+per = pd.read_csv(RESULTS_DIR / "test_per_image.csv")
 F = per[(per.row == "F") & (per.min_ref_area == 0) & (per.n_ref > 0)].copy()
 F["f1"] = 2 * F["tp_0.5"] / (2 * F["tp_0.5"] + F["fp_0.5"] + F["fn_0.5"])
 rep = F.iloc[(F.f1 - F.f1.median()).abs().argsort().iloc[0]]["name"]    # medyan F1'e en yakın test görüntüsü
@@ -105,7 +103,7 @@ fig.savefig(OUT / "fig3_en_kotu.png")
 plt.close(fig)
 
 # 4) Test özeti: iki ayrı panel (F1@0.5 ve MAE farklı ölçekler -> tek eksen yok)
-sm = pd.read_csv("results/test_summary.csv")
+sm = pd.read_csv(RESULTS_DIR / "test_summary.csv")
 names = {"F": "Son yapılandırma", "filtre_degisik": "Gauss σ=1 (medyan yerine)",
          "esik_degisik": "Otsu (adaptif yerine)", "watershed_yok": "Watershed yok", "baseline": "Baseline"}
 sm = sm.set_index("row").loc[["F", "filtre_degisik", "esik_degisik", "watershed_yok", "baseline"]]
@@ -129,7 +127,7 @@ fig.savefig(OUT / "fig4_test_ozet.png")
 plt.close(fig)
 
 # 5) min_ref_area süpürmesi
-mra = pd.read_csv("results/test_min_ref_area.csv")
+mra = pd.read_csv(RESULTS_DIR / "test_min_ref_area.csv")
 fig, ax = plt.subplots(figsize=(6.5, 3.6))
 for col, c, lbl in [("F1_0.5", BLUE, "IoU 0.5"), ("F1_0.7", ORANGE, "IoU 0.7"), ("F1_0.9", "#00b894", "IoU 0.9")]:
     ax.plot(mra.min_ref_area, mra[col], color=c, lw=2, marker="o", ms=6, mec="white", mew=1.5, label=lbl)

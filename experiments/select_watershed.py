@@ -13,20 +13,19 @@ Kural:
   eşitlikte küçük genel numara.
 
 Çıktı: results/watershed_selection.csv, ekrana tablo ve seçilen kombinasyon.
-Proje kökünden:  python explore/select_watershed.py
+Proje kökünden:  python -m experiments.select_watershed
 """
-import sys
-sys.path.insert(0, "src")
 
 import json
 import pandas as pd
-from selection import N_BOOT, BOOT_SEED, boot_indices, combo_scores, paired_equivalence
+from experiments.selection import N_BOOT, BOOT_SEED, boot_indices, combo_scores, paired_equivalence
+from experiments.paths import RESULTS_DIR, SPLIT_FILE
 
 FINE_OFFSET = 19
 
-names = json.load(open("split.json"))["tune"]
-coarse = pd.read_csv("results/watershed_grid_per_image.csv")
-fine = pd.read_csv("results/watershed_grid_fine_per_image.csv")
+names = json.loads(SPLIT_FILE.read_text())["tune"]
+coarse = pd.read_csv(RESULTS_DIR / "watershed_grid_per_image.csv")
+fine = pd.read_csv(RESULTS_DIR / "watershed_grid_fine_per_image.csv")
 assert coarse.combo.nunique() == 19 and fine.combo.nunique() == 10, "beklenmeyen kombinasyon sayısı"
 coarse["gid"], coarse["round"] = coarse.combo, "coarse"
 fine["gid"], fine["round"] = fine.combo + FINE_OFFSET, "fine"
@@ -49,7 +48,7 @@ out = pd.DataFrame([{"gid": g, **info[g]} for g in gids]).merge(eq, on="gid")
 cand = out[out.equiv_B].assign(abs_signed=lambda x: x.total_signed.abs())
 chosen = cand.sort_values(["abs_signed", "gid"]).iloc[0]
 out["chosen"] = out.gid == chosen.gid
-out.to_csv("results/watershed_selection.csv", index=False)
+out.to_csv(RESULTS_DIR / "watershed_selection.csv", index=False)
 
 pd.set_option("display.width", 250)
 print(f"Ayar kümesi n={len(names)}, {len(gids)} kombinasyon, bootstrap {N_BOOT} (seed={BOOT_SEED}).")

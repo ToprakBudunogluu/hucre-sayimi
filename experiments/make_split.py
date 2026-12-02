@@ -8,15 +8,14 @@ Kurallar:
   diğer dördü teste gider -> 197 boş olmayandan 39'u ayar, 158'i test.
   Böylece iki kümenin yoğunluk dağılımı benzer olur.
 
-Proje kökünden:  python explore/make_split.py
+Proje kökünden:  python -m experiments.make_split
 """
-import sys
-sys.path.insert(0, "src")
 
 import json
 import numpy as np
 from skimage import io
-from data_utils import find, decode
+from hucre_sayimi.evaluation.reference import decode
+from experiments.paths import SPLIT_FILE, find
 
 SEED = 0
 
@@ -39,7 +38,7 @@ split = {"seed": SEED,
          "method": "stratified: 1 empty -> tune (seed), non-empty sorted by n_ref, "
                    "every 5th (offset 2) -> tune",
          "tune": sorted(tune), "test": sorted(test)}
-with open("split.json", "w") as f:
+with SPLIT_FILE.open("w") as f:
     json.dump(split, f, indent=1)
 
 def describe(names, label):

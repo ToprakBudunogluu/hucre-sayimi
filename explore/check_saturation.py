@@ -2,20 +2,17 @@
 
 Görüntü özelliği, performans metriği değil; 200 görüntünün hepsine bakılır.
 Tablo: results/saturation.csv
-Proje kökünden:  python explore/check_saturation.py
+Proje kökünden:  python -m explore.check_saturation
 """
-import sys
-sys.path.insert(0, "src")
 
 import json
-from pathlib import Path
 import numpy as np
 import pandas as pd
 from skimage import io
-from data_utils import find
+from experiments.paths import RESULTS_DIR, SPLIT_FILE, find
 
 SAT = 4095
-split = json.load(open("split.json"))
+split = json.loads(SPLIT_FILE.read_text())
 tune = set(split["tune"])
 
 rows = []
@@ -25,8 +22,8 @@ for ip in find("images", "*.tif", "*.tiff"):
                      max=int(im.max()), n_saturated=int((im >= SAT).sum()),
                      p99=float(np.percentile(im, 99)), p999=float(np.percentile(im, 99.9))))
 df = pd.DataFrame(rows).sort_values("n_saturated", ascending=False)
-Path("results").mkdir(exist_ok=True)
-df.to_csv("results/saturation.csv", index=False)
+RESULTS_DIR.mkdir(exist_ok=True)
+df.to_csv(RESULTS_DIR / "saturation.csv", index=False)
 
 sat = df[df.n_saturated > 0]
 print(f"Görüntü sayısı: {len(df)}")

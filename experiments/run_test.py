@@ -7,10 +7,8 @@ Satırlar ayar kümesi sonuçlarından (results/filter_grid.csv) türetilir:
   esik_degisik : F'nin filtresiyle, diğer eşik türünün ayar kümesinde en yüksek skorlu kombinasyonu
   baseline     : tüm varsayılanlar, watershed yok
 Çıktılar: results/test_summary.csv, results/test_per_image.csv, results/test_min_ref_area.csv, results/test_strata.csv
-Proje kökünden:  python explore/run_test.py
+Proje kökünden:  python -m experiments.run_test
 """
-import sys
-sys.path.insert(0, "src")
 
 import json
 import os
@@ -19,11 +17,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from skimage import io
-from data_utils import ROOT, decode
-from pipeline import pipeline
-from evaluate import count_metrics
-from evaluate_seg import evaluate_image
-from selection import boot_indices, micro_f1
+from hucre_sayimi.evaluation.reference import decode
+from hucre_sayimi.pipeline import pipeline
+from hucre_sayimi.evaluation.count import count_metrics
+from hucre_sayimi.evaluation.segmentation import evaluate_image
+from experiments.selection import boot_indices, micro_f1
+from experiments.paths import DATASET_ROOT, RESULTS_DIR, SPLIT_FILE
 
 THRESHOLDS = (0.5, 0.7, 0.9)
 MIN_REF_AREAS = (0, 10, 20, 30, 50)
@@ -42,7 +41,7 @@ def params_of(row):
 
 
 def build_rows():
-    g = pd.read_csv("results/filter_grid.csv")
+    g = pd.read_csv(RESULTS_DIR / "filter_grid.csv")
     F = g[g.chosen].iloc[0]
     same_t = (g.threshold == F.threshold) & (
         (g.threshold == "otsu") | ((g.adaptive_block == F.adaptive_block) & (g.adaptive_offset == F.adaptive_offset)))
@@ -60,23 +59,21 @@ def build_rows():
     return rows, tags
 
 
-ROWS, TAGS = build_rows()
-NAMES = json.load(open("split.json"))["test"]
 _DATA = {}
 
 
 def _load(name):
     if name not in _DATA:
-        im = io.imread(next((ROOT / "images").rglob(name)))
-        ref = decode(io.imread(next((ROOT / "masks").rglob(Path(name).stem + ".png"))))
+        im = io.imread(next((DATASET_ROOT / "images").rglob(name)))
+        ref = decode(io.imread(next((DATASET_ROOT / "masks").rglob(Path(name).stem + ".png"))))
         _DATA[name] = (im, ref)
     return _DATA[name]
 
 
 def run_one(job):
-    key, name = job
+    key, name, params = job
     im, ref = _load(name)
-    lab, n = pipeline(im, ROWS[key])
+    lab, _ = pipeline(im, params)
     out = []
     for mra in (MIN_REF_AREAS if key == "F" else (0,)):
         seg = evaluate_image(ref, lab, thresholds=THRESHOLDS, min_ref_area=mra)
@@ -103,7 +100,9 @@ def seg_summary(d, idx=None):
 
 
 if __name__ == "__main__":
-    jobs = [(k, n) for n in NAMES for k in ROWS]
+    ROWS, TAGS = build_rows()
+    NAMES = json.loads(SPLIT_FILE.read_text())["test"]
+    jobs = [(key, name, params) for name in NAMES for key, params in ROWS.items()]
     with ProcessPoolExecutor(max_workers=os.cpu_count()) as ex:
         per = pd.DataFrame([r for rs in ex.map(run_one, jobs, chunksize=len(ROWS)) for r in rs])
     idx = boot_indices(len(NAMES))
@@ -144,11 +143,11 @@ if __name__ == "__main__":
                            n_pred=int(d.n_pred.sum()), **{k: v for k, v in seg_summary(d).items() if k.startswith("F1")}))
     strata = pd.DataFrame(strata)
 
-    Path("results").mkdir(exist_ok=True)
-    per.to_csv("results/test_per_image.csv", index=False)
-    summ.to_csv("results/test_summary.csv", index=False)
-    mra.to_csv("results/test_min_ref_area.csv", index=False)
-    strata.to_csv("results/test_strata.csv", index=False)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    per.to_csv(RESULTS_DIR / "test_per_image.csv", index=False)
+    summ.to_csv(RESULTS_DIR / "test_summary.csv", index=False)
+    mra.to_csv(RESULTS_DIR / "test_min_ref_area.csv", index=False)
+    strata.to_csv(RESULTS_DIR / "test_strata.csv", index=False)
 
     pd.set_option("display.width", 250)
     ff = lambda x: f"{x:.3f}"

@@ -1,18 +1,9 @@
-from pathlib import Path
 import numpy as np
 from skimage import io, measure, exposure
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
-ROOT = Path("data/bbbc039")
-
-def find(folder, *patterns):
-    out = []
-    for pat in patterns:
-        out += [p for p in (ROOT / folder).rglob(pat)
-                if "__MACOSX" not in p.parts and not p.name.startswith("._")]
-    return sorted(out)
+from experiments.paths import RESULTS_DIR, find
 
 def decode(mask):
     """Renk/değer kodlu maskeyi, her çekirdeği ayrı tamsayı olan etiket matrisine çevirir."""
@@ -77,6 +68,6 @@ ax[0].imshow(im, cmap="gray"); ax[0].set_title("ham (otomatik aralık)")
 ax[1].imshow(disp, cmap="gray"); ax[1].set_title("kontrast gerilmiş")
 ax[2].imshow(lab0, cmap="nipy_spectral"); ax[2].set_title(f"maske ({lab0.max()} nesne)")
 for a in ax: a.axis("off")
-Path("results").mkdir(exist_ok=True)
-plt.tight_layout(); plt.savefig("results/preview.png", dpi=100)
+RESULTS_DIR.mkdir(exist_ok=True)
+plt.tight_layout(); plt.savefig(RESULTS_DIR / "preview.png", dpi=100)
 print("\nresults/preview.png kaydedildi")

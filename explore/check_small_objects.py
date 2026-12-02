@@ -1,27 +1,25 @@
 """BBBC039 maskelerindeki küçük iç nesnelerin (alan < 30) kaynağını araştırır.
 
-Proje kökünden çalıştırın:  python explore/check_small_objects.py
+Proje kökünden çalıştırın:  python -m explore.check_small_objects
 Çıktı: konsola sayılar, results/small_objects/ altına yakın çekimler.
 data_utils.decode DEĞİŞTİRİLMEZ; burada connectivity parametreli bir kopyası var
 ve connectivity=1 hâlinin orijinalle birebir aynı sonucu verdiği her görüntüde kontrol edilir.
 """
-import sys
-sys.path.insert(0, "src")
 
-from pathlib import Path
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from scipy import ndimage as ndi
 from skimage import io, measure, segmentation
-from data_utils import find, decode
+from hucre_sayimi.evaluation.reference import decode
+from experiments.paths import RESULTS_DIR, find
 
 SMALL = 30
 N_SAMPLES = 20
 SEED = 0
 HALF = 20                       # 40x40 yakın çekim
-OUT = Path("results/small_objects")
+OUT = RESULTS_DIR / "small_objects"
 
 
 def decode_conn(mask, connectivity):

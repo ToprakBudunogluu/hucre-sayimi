@@ -5,15 +5,14 @@ Her görüntü için p1 (arka plan), p99 ve p99/p1 oranını hesaplar; boş mask
 boş olmayan görüntülerin EN DÜŞÜK değeri, boş görüntülerin EN YÜKSEK değerinden
 ne kadar uzakta (ayırma payı)?
 
-Proje kökünden çalıştırın:  python explore/check_empty.py
+Proje kökünden çalıştırın:  python -m explore.check_empty
 """
-import sys
-sys.path.insert(0, "src")
 
 import numpy as np
 import pandas as pd
 from skimage import io
-from data_utils import find, decode
+from hucre_sayimi.evaluation.reference import decode
+from experiments.paths import find
 
 imgs = find("images", "*.tif", "*.tiff")
 masks = {p.stem: p for p in find("masks", "*.png")}
