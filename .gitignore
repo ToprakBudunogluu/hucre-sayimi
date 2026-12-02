@@ -1,5 +1,27 @@
-.venv/
-data/
-results/
+# Local data and generated experiment outputs
+/data/
+/results/
+
+# Build and distribution outputs
+/build/
+/dist/
+*.egg-info/
+.eggs/
+
+# Python environments and bytecode
+/.venv/
+/venv/
 __pycache__/
+*.py[cod]
+
+# Test and notebook outputs
+.pytest_cache/
+.coverage
+.coverage.*
+/htmlcov/
+/coverage.xml
 .ipynb_checkpoints/
+
+# OS metadata
+.DS_Store
+Thumbs.db
