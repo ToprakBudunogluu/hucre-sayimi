@@ -15,6 +15,8 @@ python -m hucre_sayimi.desktop
 
 **Eşikleme Karşılaştır** medyan filtreyi ve watershed'i sabit tutarak Otsu ile adaptif eşiklemeyi karşılaştırır. **İkili Maskeyi Göster**, iki paneli de morfolojik temizleme sonrası ve watershed öncesi maskeye geçirir. [Eşitsiz parlaklık örneğinde](demo/04-esitsiz-parlaklik.tif) Otsu 2, adaptif eşikleme 5 çekirdek bulur.
 
+**Filtre Karşılaştır** adaptif eşiklemeyi ve watershed'i sabit tutarak Gauss (σ=1) ile 3×3 medyan filtreyi karşılaştırır. **Filtrelenmiş Görüntüyü Göster** iki paneli de eşikleme öncesindeki filtre çıktısına geçirir. [Gürültülü sentetik örnekte](demo/05-gurultulu-goruntu.tif) üç çekirdek var. Gauss kullanılan hat 20 nesne, medyan kullanılan hat 3 nesne bulur.
+
 | Sentetik örnek | Açık | Kapalı |
 | --- | ---: | ---: |
 | [Ayrı çekirdekler](demo/01-ayri-cekirdekler.tif) | 3 | 3 |

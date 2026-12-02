@@ -280,7 +280,7 @@ Toprak onayladı (teknik ayrıntı Claude'un önerisi). Ön rapordaki Gauss/medy
 - **Doygun görüntüler:** F22_s6_w1F4C7ADE4 152 → 149 (F1@0.5 0.910; eski bölmede baseline 152'den 2'sini bulmuştu, adaptif eşik bu artefaktı çözüyor). L11_s4 169 → 166 (0.860).
 
 ### 12.12 Kalan işler
-- Masaüstü arayüzü tek TIFF üzerinde `FINAL_PARAMS` ile analiz ve watershed açık/kapalı karşılaştırması yapar. Sonraki adımlar filtre ve eşikleme karşılaştırmaları ile deney grafikleri.
+- Masaüstü arayüzü tek TIFF üzerinde `FINAL_PARAMS` ile analiz, watershed açık/kapalı, Otsu/adaptif eşikleme ve Gauss/medyan filtre karşılaştırmaları yapar. Sonraki adım deney grafiklerini arayüzde göstermek.
 - ~~Rapor için şekiller~~: `experiments/make_figures.py` → `results/figures/` (fig1 hat adımları, fig2 watershed var/yok, fig3 en kötü görüntüler, fig4 test özeti, fig5 min_ref_area).
 - Rapor ve sunum metni.
 - BBBC005 bulanıklık deneyi (isteğe bağlı, 4.2).

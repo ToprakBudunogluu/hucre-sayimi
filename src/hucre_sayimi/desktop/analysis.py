@@ -12,7 +12,7 @@ from .images import render_image
 @dataclass(frozen=True)
 class AnalysisResult:
     overlay: QImage
-    mask: QImage
+    detail: QImage | None
     count: int
 
 
@@ -20,6 +20,7 @@ PARAMETER_OVERRIDES = {
     "single": ({},),
     "watershed": ({}, {"use_watershed": False}),
     "threshold": ({"threshold": "otsu"}, {"threshold": "adaptive"}),
+    "filter": ({"denoise": "gauss"}, {"denoise": "median"}),
 }
 
 
@@ -41,8 +42,12 @@ class Analysis(QThread):
                 labels, count, steps = pipeline(self.image, params, return_steps=True)
                 overlay = np.repeat(self.preview[..., None], 3, axis=2)
                 overlay[find_boundaries(labels, mode="inner")] = (86, 235, 177)
-                mask = render_image(steps["binary"].astype(np.uint8) * 255)
-                results.append(AnalysisResult(render_image(overlay), mask, count))
+                detail = None
+                if self.mode == "threshold":
+                    detail = render_image(steps["binary"].astype(np.uint8) * 255)
+                elif self.mode == "filter":
+                    detail = render_image(np.rint(steps["filtered"] * 255).astype(np.uint8))
+                results.append(AnalysisResult(render_image(overlay), detail, count))
             self.result.emit(results)
         except Exception as error:
             self.failed.emit(str(error))
