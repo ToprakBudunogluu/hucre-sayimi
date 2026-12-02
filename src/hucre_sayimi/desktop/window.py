@@ -3,6 +3,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -17,6 +18,14 @@ from .analysis import Analysis
 from .images import ImagePanel, image_column, preview_pixels, read_image, render_image
 
 
+COMPARISONS = {
+    "watershed": (
+        "Watershed açık", "Watershed kapalı", "açık − kapalı", "Medyan filtre · Adaptif eşikleme"
+    ),
+    "threshold": ("Otsu", "Adaptif", "adaptif − Otsu", "Medyan filtre · Watershed açık"),
+}
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -25,6 +34,7 @@ class MainWindow(QMainWindow):
         self.image = None
         self.preview = None
         self.analysis = None
+        self.results = []
 
         self.open_button = QPushButton("TIFF Aç…")
         self.open_button.clicked.connect(self.open_image)
@@ -33,7 +43,10 @@ class MainWindow(QMainWindow):
         self.analyze_button.clicked.connect(self.analyze)
         self.compare_button = QPushButton("Watershed Karşılaştır")
         self.compare_button.setEnabled(False)
-        self.compare_button.clicked.connect(self.compare)
+        self.compare_button.clicked.connect(self.compare_watershed)
+        self.threshold_button = QPushButton("Eşikleme Karşılaştır")
+        self.threshold_button.setEnabled(False)
+        self.threshold_button.clicked.connect(self.compare_thresholds)
         self.filename = QLabel("Görüntü seçilmedi")
         self.filename.setTextFormat(Qt.TextFormat.PlainText)
         self.filename.setMinimumWidth(0)
@@ -43,28 +56,36 @@ class MainWindow(QMainWindow):
         toolbar.addWidget(self.open_button)
         toolbar.addWidget(self.analyze_button)
         toolbar.addWidget(self.compare_button)
+        toolbar.addWidget(self.threshold_button)
         toolbar.addWidget(self.filename, 1)
 
         self.original_panel = ImagePanel("TIFF görüntüsü seçin")
         self.result_panel = ImagePanel("Analiz sonucu burada görünecek")
-        self.without_watershed_panel = ImagePanel("")
+        self.comparison_panel = ImagePanel("")
         self.result_title = QLabel("Tespit edilen çekirdekler · Watershed açık")
-        self.without_watershed_title = QLabel("Watershed kapalı")
+        self.comparison_title = QLabel()
         self.count = QLabel("Toplam çekirdek: —")
+        self.method_summary = QLabel("Medyan filtre · Adaptif eşikleme")
+        self.mask_toggle = QCheckBox("İkili Maskeyi Göster")
+        self.mask_toggle.setToolTip("Morfolojik temizleme sonrası, watershed öncesi ön plan maskesi")
+        self.mask_toggle.toggled.connect(self.update_result_images)
+        self.mask_toggle.hide()
         panels = QHBoxLayout()
         self.original_column = image_column(QLabel("Orijinal görüntü"), self.original_panel)
-        self.without_watershed_column = image_column(
-            self.without_watershed_title, self.without_watershed_panel
-        )
+        self.comparison_column = image_column(self.comparison_title, self.comparison_panel)
         panels.addWidget(self.original_column, 1)
         panels.addWidget(image_column(self.result_title, self.result_panel), 1)
-        panels.addWidget(self.without_watershed_column, 1)
-        self.without_watershed_column.hide()
+        panels.addWidget(self.comparison_column, 1)
+        self.comparison_column.hide()
+
+        summary = QHBoxLayout()
+        summary.addWidget(self.method_summary, 1)
+        summary.addWidget(self.mask_toggle)
 
         central = QWidget()
         layout = QVBoxLayout(central)
         layout.addLayout(toolbar)
-        layout.addWidget(QLabel("Medyan filtre · Adaptif eşikleme"))
+        layout.addLayout(summary)
         layout.addWidget(self.count)
         layout.addLayout(panels, 1)
         self.setCentralWidget(central)
@@ -87,50 +108,71 @@ class MainWindow(QMainWindow):
         self.filename.setToolTip(filename)
         self.original_panel.set_image(render_image(preview))
         self.original_column.show()
-        self.without_watershed_column.hide()
+        self.comparison_column.hide()
+        self.results = []
+        self.mask_toggle.setChecked(False)
+        self.mask_toggle.hide()
         self.result_panel.set_image(QImage())
-        self.without_watershed_panel.set_image(QImage())
+        self.comparison_panel.set_image(QImage())
         self.result_title.setText("Tespit edilen çekirdekler · Watershed açık")
+        self.method_summary.setText("Medyan filtre · Adaptif eşikleme")
         self.count.setText("Toplam çekirdek: —")
         self.statusBar().clearMessage()
         self.analyze_button.setEnabled(True)
         self.compare_button.setEnabled(True)
+        self.threshold_button.setEnabled(True)
 
     def analyze(self):
-        self.start_analysis(compare=False)
+        self.start_analysis("single")
 
-    def compare(self):
-        self.start_analysis(compare=True)
+    def compare_watershed(self):
+        self.start_analysis("watershed")
 
-    def start_analysis(self, compare):
+    def compare_thresholds(self):
+        self.start_analysis("threshold")
+
+    def start_analysis(self, mode):
         self.open_button.setEnabled(False)
         self.analyze_button.setEnabled(False)
         self.compare_button.setEnabled(False)
-        message = "Yöntemler karşılaştırılıyor…" if compare else "Görüntü analiz ediliyor…"
+        self.threshold_button.setEnabled(False)
+        self.mask_toggle.setEnabled(False)
+        message = "Yöntemler karşılaştırılıyor…" if mode in COMPARISONS else "Görüntü analiz ediliyor…"
         self.statusBar().showMessage(message)
-        self.analysis = Analysis(self.image, self.preview, compare, self)
+        self.analysis = Analysis(self.image, self.preview, mode, self)
         self.analysis.result.connect(self.show_result)
         self.analysis.failed.connect(self.show_error)
         self.analysis.finished.connect(self.finish_analysis)
         self.analysis.start()
 
     def show_result(self, results):
-        image, count = results[True]
-        self.result_panel.set_image(image)
-        comparing = False in results
+        mode = self.analysis.mode
+        self.results = results
+        self.mask_toggle.setChecked(False)
+        self.mask_toggle.setVisible(mode == "threshold")
+        self.update_result_images(False)
+        comparing = mode in COMPARISONS
         self.original_column.setVisible(not comparing)
-        self.without_watershed_column.setVisible(comparing)
+        self.comparison_column.setVisible(comparing)
+        count = results[0].count
         if comparing:
-            without_image, without_count = results[False]
-            self.without_watershed_panel.set_image(without_image)
-            self.result_title.setText(f"Watershed açık · {count} çekirdek")
-            self.without_watershed_title.setText(f"Watershed kapalı · {without_count} çekirdek")
-            self.count.setText(f"Sayım farkı (açık − kapalı): {count - without_count:+d}")
+            left, right, difference_label, summary = COMPARISONS[mode]
+            right_count = results[1].count
+            difference = right_count - count if mode == "threshold" else count - right_count
+            self.result_title.setText(f"{left} · {count} çekirdek")
+            self.comparison_title.setText(f"{right} · {right_count} çekirdek")
+            self.method_summary.setText(summary)
+            self.count.setText(f"Sayım farkı ({difference_label}): {difference:+d}")
             self.statusBar().showMessage("Karşılaştırma tamamlandı")
         else:
             self.result_title.setText("Tespit edilen çekirdekler · Watershed açık")
+            self.method_summary.setText("Medyan filtre · Adaptif eşikleme")
             self.count.setText(f"Toplam çekirdek: {count}")
             self.statusBar().showMessage("Analiz tamamlandı")
+
+    def update_result_images(self, show_mask):
+        for panel, result in zip((self.result_panel, self.comparison_panel), self.results):
+            panel.set_image(result.mask if show_mask else result.overlay)
 
     def show_error(self, message):
         self.statusBar().showMessage("Analiz tamamlanamadı")
@@ -142,6 +184,8 @@ class MainWindow(QMainWindow):
         self.open_button.setEnabled(True)
         self.analyze_button.setEnabled(True)
         self.compare_button.setEnabled(True)
+        self.threshold_button.setEnabled(True)
+        self.mask_toggle.setEnabled(True)
 
     def closeEvent(self, event):
         if self.analysis is not None and self.analysis.isRunning():

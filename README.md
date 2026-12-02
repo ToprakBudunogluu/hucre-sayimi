@@ -13,6 +13,8 @@ python -m hucre_sayimi.desktop
 
 **TIFF Aç…** ile tek kanallı bir TIFF seçin. **Analiz Et** orijinali ve çekirdek sınırlarını gösterir. **Watershed Karşılaştır** aynı filtre ve eşikle watershed açık ve kapalı sonuçları yan yana gösterir.
 
+**Eşikleme Karşılaştır** medyan filtreyi ve watershed'i sabit tutarak Otsu ile adaptif eşiklemeyi karşılaştırır. **İkili Maskeyi Göster**, iki paneli de morfolojik temizleme sonrası ve watershed öncesi maskeye geçirir. [Eşitsiz parlaklık örneğinde](demo/04-esitsiz-parlaklik.tif) Otsu 2, adaptif eşikleme 5 çekirdek bulur.
+
 | Sentetik örnek | Açık | Kapalı |
 | --- | ---: | ---: |
 | [Ayrı çekirdekler](demo/01-ayri-cekirdekler.tif) | 3 | 3 |
