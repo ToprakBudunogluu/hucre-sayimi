@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from .analysis import Analysis
+from .experiment_results import ExperimentResultsDialog
 from .images import ImagePanel, image_column, preview_pixels, read_image, render_image
 
 
@@ -60,6 +61,8 @@ class MainWindow(QMainWindow):
         self.filter_button = QPushButton("Filtre Karşılaştır")
         self.filter_button.setEnabled(False)
         self.filter_button.clicked.connect(self.compare_filters)
+        self.results_button = QPushButton("Deney Sonuçları")
+        self.results_button.clicked.connect(self.show_experiment_results)
         self.filename = QLabel("Görüntü seçilmedi")
         self.filename.setTextFormat(Qt.TextFormat.PlainText)
         self.filename.setMinimumWidth(0)
@@ -72,6 +75,7 @@ class MainWindow(QMainWindow):
         toolbar.addWidget(self.threshold_button)
         toolbar.addWidget(self.filter_button)
         toolbar.addWidget(self.filename, 1)
+        toolbar.addWidget(self.results_button)
 
         self.original_panel = ImagePanel("TIFF görüntüsü seçin")
         self.result_panel = ImagePanel("Analiz sonucu burada görünecek")
@@ -102,6 +106,9 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.count)
         layout.addLayout(panels, 1)
         self.setCentralWidget(central)
+
+    def show_experiment_results(self):
+        ExperimentResultsDialog(self).exec()
 
     def open_image(self):
         filename, _ = QFileDialog.getOpenFileName(

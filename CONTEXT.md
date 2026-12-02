@@ -280,11 +280,13 @@ Toprak onayladı (teknik ayrıntı Claude'un önerisi). Ön rapordaki Gauss/medy
 - **Doygun görüntüler:** F22_s6_w1F4C7ADE4 152 → 149 (F1@0.5 0.910; eski bölmede baseline 152'den 2'sini bulmuştu, adaptif eşik bu artefaktı çözüyor). L11_s4 169 → 166 (0.860).
 
 ### 12.12 Kalan işler
-- Masaüstü arayüzü tek TIFF üzerinde `FINAL_PARAMS` ile analiz, watershed açık/kapalı, Otsu/adaptif eşikleme ve Gauss/medyan filtre karşılaştırmaları yapar. Sonraki adım deney grafiklerini arayüzde göstermek.
+- Masaüstü arayüzünde tek TIFF analizi, yöntem karşılaştırmaları ve kayıtlı test özeti bulunur.
 - ~~Rapor için şekiller~~: `experiments/make_figures.py` → `results/figures/` (fig1 hat adımları, fig2 watershed var/yok, fig3 en kötü görüntüler, fig4 test özeti, fig5 min_ref_area).
 - Rapor ve sunum metni.
 - BBBC005 bulanıklık deneyi (isteğe bağlı, 4.2).
 
 ### 12.13 Masaüstü arayüzü
+
+**Deney Sonuçları** görünümü, §12.11'de kayıtlı BBBC039 test özetindeki MAE ve mikro F1 değerlerini gösterir. IoU seçimi F1 grafiğini günceller. Kaydedilmiş değerler `src/hucre_sayimi/evaluation/reported_results.py` dosyasından okunur.
 
 **Analiz Et**, orijinal TIFF'in yanında tespit edilen çekirdeklerin sınırlarını ve toplam sayıyı gösterir. **Watershed Karşılaştır** aynı TIFF'i aynı filtre ve eşikleme ayarlarıyla iki kez işler. Sayım farkı, watershed açıkken bulunan sayıdan kapalıyken bulunan sayının çıkarılmasıyla hesaplanır. Kurulum ve demo örnekleri [README.md](README.md) dosyasında.

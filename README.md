@@ -25,6 +25,8 @@ python -m hucre_sayimi.desktop
 
 ## Deneyler ve birim testleri
 
+Masaüstü uygulamasındaki **Deney Sonuçları**, [CONTEXT.md §12.11](CONTEXT.md#1211-test-kümesi-sonuçları-ölçüldü-2026-11-30-tek-koşum) tablosunda kayıtlı 160 görüntülük test özetini gösterir. MAE sayım hatasını, mikro F1 ise seçilen IoU eşiğindeki segmentasyon başarısını gösterir. Ekran bu ölçümleri yeniden hesaplamaz.
+
 BBBC039 görüntü ve maskelerini [veri yerleşimine](CONTEXT.md#4-veri) göre `data/bbbc039/` altına açın. Komutları proje kökünden çalıştırın. Deney betikleri sürümlenen `experiments/split.json` bölmesini kullanır.
 
 ```sh
