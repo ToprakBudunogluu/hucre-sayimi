@@ -3,10 +3,9 @@ from dataclasses import dataclass
 import numpy as np
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
-from skimage.segmentation import find_boundaries
 
 from ..pipeline import FINAL_PARAMS, pipeline
-from .images import render_image
+from .images import render_boundaries, render_image
 from .processing_steps import ProcessingStep, render_processing_steps
 
 
@@ -16,6 +15,7 @@ class AnalysisResult:
     detail: QImage | None
     count: int
     steps: tuple[ProcessingStep, ...] = ()
+    labels: np.ndarray | None = None
 
 
 PARAMETER_OVERRIDES = {
@@ -42,18 +42,18 @@ class Analysis(QThread):
             for overrides in PARAMETER_OVERRIDES[self.mode]:
                 params = {**FINAL_PARAMS, **overrides}
                 labels, count, steps = pipeline(self.image, params, return_steps=True)
-                overlay = np.repeat(self.preview[..., None], 3, axis=2)
-                overlay[find_boundaries(labels, mode="inner")] = (86, 235, 177)
-                overlay_image = render_image(overlay)
+                overlay_image = render_boundaries(self.preview, labels)
                 detail = None
                 processing_steps = ()
+                prediction = None
                 if self.mode == "threshold":
                     detail = render_image(steps["binary"].astype(np.uint8) * 255)
                 elif self.mode == "filter":
                     detail = render_image(np.rint(steps["filtered"] * 255).astype(np.uint8))
                 elif self.mode == "single":
                     processing_steps = render_processing_steps(self.preview, steps, overlay_image, count)
-                results.append(AnalysisResult(overlay_image, detail, count, processing_steps))
+                    prediction = labels
+                results.append(AnalysisResult(overlay_image, detail, count, processing_steps, prediction))
             self.result.emit(results)
         except Exception as error:
             self.failed.emit(str(error))

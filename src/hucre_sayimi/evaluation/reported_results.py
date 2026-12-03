@@ -20,3 +20,9 @@ TEST_RESULTS = (
     ReportedResult("Otsu eşikleme", 8.80, (0.892, 0.844, 0.617)),
     ReportedResult("Başlangıç yöntemi", 26.63, (0.777, 0.701, 0.500)),
 )
+
+DENSITY_GROUPS = ("Seyrek (0–104)", "Orta (104–140)", "Yoğun (140–231)")
+DENSITY_MAE = (3.7, 4.2, 5.0)
+DENSITY_F1 = (0.923, 0.939, 0.916)
+BRIGHTNESS_GROUPS = ("Sönük", "Orta", "Parlak")
+BRIGHTNESS_F1 = (0.919, 0.924, 0.931)

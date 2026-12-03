@@ -15,9 +15,11 @@ from PySide6.QtWidgets import (
 )
 
 from .analysis import Analysis
+from .area_distribution import AreaDistributionDialog
 from .experiment_results import ExperimentResultsDialog
 from .images import ImagePanel, image_column, preview_pixels, read_image, render_image
 from .processing_steps import ProcessingStepsDialog
+from .reference_results import ReferenceResultsDialog
 
 
 COMPARISONS = {
@@ -47,7 +49,7 @@ class MainWindow(QMainWindow):
         self.preview = None
         self.analysis = None
         self.results = []
-        self.processing_steps = ()
+        self.single_result = None
 
         self.open_button = QPushButton("TIFF Aç…")
         self.open_button.clicked.connect(self.open_image)
@@ -69,6 +71,13 @@ class MainWindow(QMainWindow):
         self.steps_button.setEnabled(False)
         self.steps_button.setToolTip("Analiz Et ile üretilen ara görüntüleri aç")
         self.steps_button.clicked.connect(self.show_processing_steps)
+        self.reference_button = QPushButton("Referans Maskesi Aç…")
+        self.reference_button.setEnabled(False)
+        self.reference_button.setToolTip("Analiz Et ile üretilen sonucu bir PNG maskesiyle karşılaştır")
+        self.reference_button.clicked.connect(self.open_reference)
+        self.areas_button = QPushButton("Nesne Alanları")
+        self.areas_button.setEnabled(False)
+        self.areas_button.clicked.connect(self.show_area_distribution)
         self.filename = QLabel("Görüntü seçilmedi")
         self.filename.setTextFormat(Qt.TextFormat.PlainText)
         self.filename.setMinimumWidth(0)
@@ -105,6 +114,8 @@ class MainWindow(QMainWindow):
         summary = QHBoxLayout()
         summary.addWidget(self.method_summary, 1)
         summary.addWidget(self.detail_toggle)
+        summary.addWidget(self.reference_button)
+        summary.addWidget(self.areas_button)
 
         central = QWidget()
         layout = QVBoxLayout(central)
@@ -118,7 +129,21 @@ class MainWindow(QMainWindow):
         ExperimentResultsDialog(self).exec()
 
     def show_processing_steps(self):
-        ProcessingStepsDialog(self.processing_steps, self).exec()
+        ProcessingStepsDialog(self.single_result.steps, self).exec()
+
+    def show_area_distribution(self):
+        dialog = AreaDistributionDialog(self.preview, self.single_result, self)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def open_reference(self):
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Referans maskesi seçin", "", "PNG maskeleri (*.png)"
+        )
+        if filename:
+            dialog = ReferenceResultsDialog(filename, self.preview, self.single_result, self)
+            dialog.exec()
+            dialog.deleteLater()
 
     def open_image(self):
         filename, _ = QFileDialog.getOpenFileName(
@@ -140,8 +165,10 @@ class MainWindow(QMainWindow):
         self.original_column.show()
         self.comparison_column.hide()
         self.results = []
-        self.processing_steps = ()
+        self.single_result = None
         self.steps_button.setEnabled(False)
+        self.reference_button.setEnabled(False)
+        self.areas_button.setEnabled(False)
         self.detail_toggle.setChecked(False)
         self.detail_toggle.hide()
         self.result_panel.set_image(QImage())
@@ -175,6 +202,8 @@ class MainWindow(QMainWindow):
         self.filter_button.setEnabled(False)
         self.detail_toggle.setEnabled(False)
         self.steps_button.setEnabled(False)
+        self.reference_button.setEnabled(False)
+        self.areas_button.setEnabled(False)
         message = "Yöntemler karşılaştırılıyor…" if mode in COMPARISONS else "Görüntü analiz ediliyor…"
         self.statusBar().showMessage(message)
         self.analysis = Analysis(self.image, self.preview, mode, self)
@@ -207,7 +236,7 @@ class MainWindow(QMainWindow):
             self.count.setText(f"Sayım farkı ({difference_label}): {difference:+d}")
             self.statusBar().showMessage("Karşılaştırma tamamlandı")
         else:
-            self.processing_steps = results[0].steps
+            self.single_result = results[0]
             self.result_title.setText("Tespit edilen çekirdekler · Watershed açık")
             self.method_summary.setText("Medyan filtre · Adaptif eşikleme")
             self.count.setText(f"Toplam çekirdek: {count}")
@@ -230,7 +259,9 @@ class MainWindow(QMainWindow):
         self.threshold_button.setEnabled(True)
         self.filter_button.setEnabled(True)
         self.detail_toggle.setEnabled(True)
-        self.steps_button.setEnabled(bool(self.processing_steps))
+        self.steps_button.setEnabled(self.single_result is not None)
+        self.reference_button.setEnabled(self.single_result is not None)
+        self.areas_button.setEnabled(self.single_result is not None)
 
     def closeEvent(self, event):
         if self.analysis is not None and self.analysis.isRunning():
