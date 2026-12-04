@@ -104,11 +104,12 @@ def scores(tp, fp, fn):
             "f1": _ratio(2 * tp, 2 * tp + fp + fn)}
 
 
-def evaluate_image(ref, pred, thresholds=THRESHOLDS, min_ref_area=0):
+def evaluate_image(ref, pred, thresholds=THRESHOLDS, min_ref_area=0, *, include_matches=False):
     """Tek görüntü için her eşikte TP/FP/FN, precision, recall, F1, eşleşenlerin ortalama IoU'su.
 
     min_ref_area > 0 ise bu alandan küçük nesneler HEM referanstan HEM tahminden silinir
     (CONTEXT.md 7.1: süpürme ikincil analiz; varsayılan 0 = tam referans).
+    include_matches=True ise eşleşen nesnelerin özgün etiketlerini de döner.
     """
     ref = remove_small(ref, min_ref_area)
     pred = remove_small(pred, min_ref_area)
@@ -122,6 +123,9 @@ def evaluate_image(ref, pred, thresholds=THRESHOLDS, min_ref_area=0):
                "n_ref": n_ref, "n_pred": n_pred,
                "mean_iou_tp": float(iou[ri, pi].mean()) if tp else float("nan")}
         row.update(scores(tp, row["fp"], row["fn"]))
+        if include_matches:
+            row["matched_ref_ids"] = ref_ids[ri]
+            row["matched_pred_ids"] = pred_ids[pi]
         out[t] = row
     return out
 

@@ -1,7 +1,5 @@
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox,
-    QDialog,
-    QDialogButtonBox,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -24,6 +22,8 @@ from ..evaluation.reported_results import (
     TEST_RESULTS,
 )
 
+from .workspace_ui import ChoiceButtons
+
 
 class MetricChart(QGroupBox):
     def __init__(self, title, caption, maximum, decimals, names, highlight_first=False):
@@ -38,10 +38,11 @@ class MetricChart(QGroupBox):
         for row, name in enumerate(names, start=1):
             bar = QProgressBar()
             bar.setRange(0, 1000)
+            bar.setFixedHeight(18)
             bar.setTextVisible(False)
             bar.setStyleSheet(
                 "QProgressBar::chunk { background-color: "
-                + ("#247c70" if highlight_first and row == 1 else "#567aab")
+                + ("#b7d1aa" if highlight_first and row == 1 else "#a49a8d")
                 + "; }"
             )
             bar.setAccessibleName(name)
@@ -59,21 +60,18 @@ class MetricChart(QGroupBox):
             label.setText(text)
 
 
-class ExperimentResultsDialog(QDialog):
-    def __init__(self, parent):
-        super().__init__(parent)
-        self.setWindowTitle("Deney Sonuçları")
-        self.resize(1020, 310)
+class ExperimentResultsView(QWidget):
+    def __init__(self):
+        super().__init__()
 
         methods_tab = QWidget()
         methods_layout = QVBoxLayout(methods_tab)
         header = QHBoxLayout()
         header.addWidget(QLabel(f"BBBC039 test kümesi · {TEST_IMAGE_COUNT} görüntü"), 1)
         iou_label = QLabel("IoU eşiği")
-        self.threshold = QComboBox()
-        for iou in IOU_THRESHOLDS:
-            self.threshold.addItem(str(iou).replace(".", ","))
-        iou_label.setBuddy(self.threshold)
+        self.threshold = ChoiceButtons(
+            [str(iou).replace(".", ",") for iou in IOU_THRESHOLDS], "IoU eşiği"
+        )
         header.addWidget(iou_label)
         header.addWidget(self.threshold)
 
@@ -83,25 +81,27 @@ class ExperimentResultsDialog(QDialog):
         )
         self.f1 = MetricChart("Segmentasyon (mikro F1)", "0–1 · Yüksek değer daha iyi", 1, 3, names, True)
         charts = QHBoxLayout()
-        charts.addWidget(self.mae, 1)
-        charts.addWidget(self.f1, 1)
+        charts.addWidget(self.mae, 1, Qt.AlignmentFlag.AlignTop)
+        charts.addWidget(self.f1, 1, Qt.AlignmentFlag.AlignTop)
         methods_layout.addLayout(header)
+        watershed_observation = QLabel("Watershed kapalıyken MAE, 4,30’dan 19,93’e çıkıyor.")
+        watershed_observation.setObjectName("summary")
+        watershed_observation.setWordWrap(True)
+        methods_layout.addWidget(watershed_observation)
         methods_layout.addLayout(charts, 1)
         tabs = QTabWidget()
         tabs.addTab(methods_tab, "Yöntemler")
         tabs.addTab(DifficultyTab(), "Zorluk Düzeyleri")
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Kapat")
-        buttons.rejected.connect(self.reject)
-
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(tabs, 1)
-        layout.addWidget(QLabel(f"Kaynak  CONTEXT.md §12.11 · Kayıtlı test özeti · {TEST_DATE}"))
-        layout.addWidget(buttons)
+        source = QLabel(f"CONTEXT.md §12.11 · Kayıtlı test özeti · {TEST_DATE}")
+        source.setProperty("muted", True)
+        layout.addWidget(source)
 
         self.mae.show_values(result.mae for result in TEST_RESULTS)
-        self.threshold.currentIndexChanged.connect(self.show_f1)
+        self.threshold.changed.connect(self.show_f1)
         self.show_f1(0)
 
     def show_f1(self, index):
@@ -122,7 +122,11 @@ class DifficultyTab(QWidget):
 
         charts = QHBoxLayout()
         for chart in (density_mae, density_f1, brightness_f1):
-            charts.addWidget(chart, 1)
+            charts.addWidget(chart, 1, Qt.AlignmentFlag.AlignTop)
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(f"Son yapılandırma · BBBC039 test kümesi · {TEST_IMAGE_COUNT} görüntü"))
+        observation = QLabel("Görüntü başına MAE seyrek grupta 3,7, yoğun grupta 5,0.")
+        observation.setObjectName("summary")
+        observation.setWordWrap(True)
+        layout.addWidget(observation)
         layout.addLayout(charts, 1)

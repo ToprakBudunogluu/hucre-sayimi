@@ -2,9 +2,10 @@ from dataclasses import dataclass
 
 import numpy as np
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QLabel, QVBoxLayout
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QVBoxLayout, QWidget
 
 from .images import ImagePanel, render_image
+from .workspace_ui import CANVAS_COLOR, MUTED_COLOR
 
 
 @dataclass(frozen=True)
@@ -54,33 +55,32 @@ def render_processing_steps(preview, steps, overlay, count):
     )
 
 
-class ProcessingStepsDialog(QDialog):
-    def __init__(self, steps, parent):
-        super().__init__(parent)
+class ProcessingStepsView(QWidget):
+    def __init__(self, steps):
+        super().__init__()
         self.steps = steps
-        self.setWindowTitle("İşlem Adımları")
-        self.resize(780, 620)
-
-        self.selector = QComboBox()
+        self.selector = QListWidget()
+        self.selector.setMaximumWidth(230)
+        self.selector.setAccessibleName("İşlem adımları")
         for index, step in enumerate(steps, start=1):
             self.selector.addItem(f"{index}. {step.title}")
-        self.selector.setAccessibleName("İşlem adımı")
-        self.selector.currentIndexChanged.connect(self.show_step)
 
         self.panel = ImagePanel("Bu adım çalıştırılmadı")
+        self.panel.set_canvas_colors(CANVAS_COLOR, MUTED_COLOR)
         self.description = QLabel()
+        self.description.setObjectName("summary")
         self.description.setWordWrap(True)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Kapat")
-        buttons.rejected.connect(self.reject)
-
-        layout = QVBoxLayout(self)
+        content = QVBoxLayout()
+        content.addWidget(self.description)
+        content.addWidget(self.panel, 1)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.selector)
-        layout.addWidget(self.description)
-        layout.addWidget(self.panel, 1)
-        layout.addWidget(buttons)
-        self.show_step(0)
+        layout.addLayout(content, 1)
+
+        self.selector.currentRowChanged.connect(self.show_step)
+        self.selector.setCurrentRow(0)
 
     def show_step(self, index):
         step = self.steps[index]

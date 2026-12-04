@@ -4,8 +4,6 @@ import numpy as np
 from PySide6.QtCore import QRectF
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
-    QDialog,
-    QDialogButtonBox,
     QHBoxLayout,
     QLabel,
     QSpinBox,
@@ -15,6 +13,7 @@ from PySide6.QtWidgets import (
 from skimage.segmentation import find_boundaries
 
 from .images import ImagePanel, render_image
+from .workspace_ui import CANVAS_COLOR, MUTED_COLOR, MetricTile
 
 
 class AreaHistogram(QWidget):
@@ -26,8 +25,8 @@ class AreaHistogram(QWidget):
 
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(), self.palette().base())
-        painter.setPen(self.palette().text().color())
+        painter.fillRect(self.rect(), QColor(CANVAS_COLOR))
+        painter.setPen(QColor(MUTED_COLOR))
         top = 24
         bottom = self.height() - 46
         left = 42
@@ -37,7 +36,7 @@ class AreaHistogram(QWidget):
         for index, count in enumerate(self.counts):
             height = (bottom - top) * int(count) / maximum
             painter.fillRect(QRectF(left + index * bar_width + 1, bottom - height,
-                                    bar_width - 2, height), QColor("#5279a6"))
+                                    bar_width - 2, height), QColor("#a49a8d"))
         painter.drawLine(left, bottom, right, bottom)
         painter.drawLine(left, top, left, bottom)
         painter.drawText(left, 16, "Nesne sayısı")
@@ -49,11 +48,9 @@ class AreaHistogram(QWidget):
         painter.drawText(left, self.height() - 10, "Nesne alanı (piksel²)")
 
 
-class AreaDistributionDialog(QDialog):
-    def __init__(self, preview, result, parent):
-        super().__init__(parent)
-        self.setWindowTitle("Nesne Alanları")
-        self.resize(900, 540)
+class AreaDistributionView(QWidget):
+    def __init__(self, preview, result):
+        super().__init__()
         self.preview = preview
         self.result = result
         self.areas = np.bincount(result.labels.ravel())
@@ -65,15 +62,23 @@ class AreaDistributionDialog(QDialog):
         self.threshold = QSpinBox()
         self.threshold.setRange(1, int(result.labels.size * 2))
         threshold_label.setBuddy(self.threshold)
-        self.summary = QLabel()
+        self.total = MetricTile("Toplam nesne", str(result.count))
+        self.highlighted = MetricTile("Eşiği aşan")
+        metrics = QHBoxLayout()
+        metrics.addWidget(self.total)
+        metrics.addWidget(self.highlighted)
+        metrics.addStretch()
         self.panel = ImagePanel("")
+        self.panel.set_canvas_colors(CANVAS_COLOR, MUTED_COLOR)
         panels = QHBoxLayout()
         if foreground.size:
             lower, upper = np.percentile(foreground, (25, 75))
             self.threshold.setValue(math.floor(upper + 1.5 * (upper - lower)))
             panels.addWidget(AreaHistogram(foreground), 1)
         else:
-            panels.addWidget(ImagePanel("Ölçülecek nesne bulunamadı"), 1)
+            placeholder = ImagePanel("Ölçülecek nesne bulunamadı")
+            placeholder.set_canvas_colors(CANVAS_COLOR, MUTED_COLOR)
+            panels.addWidget(placeholder, 1)
             self.threshold.setEnabled(False)
         panels.addWidget(self.panel, 1)
 
@@ -81,22 +86,19 @@ class AreaDistributionDialog(QDialog):
         controls.addWidget(threshold_label)
         controls.addWidget(self.threshold)
         controls.addStretch()
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Kapat")
-        buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(metrics)
         layout.addLayout(controls)
         layout.addWidget(QLabel("Turuncu sınırlar, alanı seçilen eşiği aşan nesneleri gösterir."))
-        layout.addWidget(self.summary)
         layout.addLayout(panels, 1)
-        layout.addWidget(buttons)
 
         self.threshold.valueChanged.connect(self.update_highlights)
         self.update_highlights(self.threshold.value())
 
     def update_highlights(self, threshold):
         large = self.areas > threshold
-        self.summary.setText(f"Toplam {self.result.count} nesne · Eşiği aşan {int(large.sum())}")
+        self.highlighted.value.setText(str(int(large.sum())))
         overlay = np.repeat(self.preview[..., None], 3, axis=2)
         overlay[self.boundaries] = (86, 235, 177)
         overlay[self.boundaries & large[self.result.labels]] = (255, 166, 70)

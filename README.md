@@ -11,17 +11,19 @@ python -m pip install -e ".[desktop]"
 python -m hucre_sayimi.desktop
 ```
 
-**TIFF Aç…** ile tek kanallı bir TIFF seçin. **Analiz Et** orijinali ve çekirdek sınırlarını gösterir. **Watershed Karşılaştır** aynı filtre ve eşikle watershed açık ve kapalı sonuçları yan yana gösterir.
+Açılışta **TIFF Aç** ile tek kanallı bir görüntü seçin. Dosya adı üstte, orijinal görüntü solda görünür. **Analiz Et** sonucu, çekirdek sayısını ve kullanılan ayarları sağda gösterir. Analiz sonrası açılan araçların içindeki **i** simgesi kısa açıklama sunar. Araçlar aynı pencerenin içerik alanında açılır.
 
-**Analiz Et** tamamlandıktan sonra **İşlem Adımları** ile orijinal görüntüyü, filtre çıktısını, temizlenmiş ikili maskeyi, uzaklık haritasını, watershed işaretçilerini ve son çekirdek sınırlarını sırayla inceleyebilirsiniz.
+**İncele → İşlem Adımları** ile orijinal görüntüyü, filtre çıktısını, temizlenmiş ikili maskeyi, uzaklık haritasını, watershed işaretçilerini ve son çekirdek sınırlarını sırayla inceleyebilirsiniz.
 
-**Referans Maskesi Aç…** son tek görüntü analizini aynı boyuttaki bir PNG etiket maskesiyle karşılaştırır. Her çekirdeğin kendi renk veya piksel değeri olmalıdır. Uygulama sayım farkını, seçilen IoU eşiğindeki F1'i ve eşleşen, fazla tespit edilen ve kaçırılan nesne sayılarını gösterir. Demo için [bitişik çekirdek TIFF’i](demo/02-bitisik-cekirdekler.tif) ile [referans maskesini](demo/02-bitisik-cekirdekler-referans.png) birlikte kullanabilirsiniz.
+**İncele → Referans Maskesi Aç…** son tek görüntü analizini aynı boyuttaki bir PNG etiket maskesiyle karşılaştırır. Her çekirdeğin kendi renk veya piksel değeri olmalıdır. Uygulama sayım farkını, seçilen IoU eşiğindeki F1'i ve eşleşen, fazla tespit edilen ve kaçırılan nesne sayılarını gösterir. Demo için [bitişik çekirdek TIFF’i](demo/02-bitisik-cekirdekler.tif) ile [referans maskesini](demo/02-bitisik-cekirdekler-referans.png) birlikte kullanabilirsiniz.
 
-**Nesne Alanları**, son tek görüntü analizindeki nesnelerin piksel alanlarını gösterir. Başlangıç eşiği üst çeyrek artı çeyrekler arası açıklığın 1,5 katıdır. Eşiği değiştirdiğinizde turuncu sınırlar ve işaretlenen nesne sayısı güncellenir. Analiz sonucundaki nesne etiketleri korunur.
+**İncele → Nesne Alanları**, son tek görüntü analizindeki nesnelerin piksel alanlarını gösterir. Başlangıç eşiği üst çeyrek artı çeyrekler arası açıklığın 1,5 katıdır. Eşiği değiştirdiğinizde turuncu sınırlar ve işaretlenen nesne sayısı güncellenir. Analiz sonucundaki nesne etiketleri korunur.
 
-**Eşikleme Karşılaştır** medyan filtreyi ve watershed'i sabit tutarak Otsu ile adaptif eşiklemeyi karşılaştırır. **İkili Maskeyi Göster**, iki paneli de morfolojik temizleme sonrası ve watershed öncesi maskeye geçirir. [Eşitsiz parlaklık örneğinde](demo/04-esitsiz-parlaklik.tif) Otsu 2, adaptif eşikleme 5 çekirdek bulur.
+**Karşılaştır → Watershed**, açık ve kapalı sonuçları yan yana gösterir. **Farkı Göster**, watershed ile aynı ön plan bölgesinin içinde oluşan yeni ayrım sınırını vurgular.
 
-**Filtre Karşılaştır** adaptif eşiklemeyi ve watershed'i sabit tutarak Gauss (σ=1) ile 3×3 medyan filtreyi karşılaştırır. **Filtrelenmiş Görüntüyü Göster** iki paneli de eşikleme öncesindeki filtre çıktısına geçirir. [Gürültülü sentetik örnekte](demo/05-gurultulu-goruntu.tif) üç çekirdek var. Gauss kullanılan hat 20 nesne, medyan kullanılan hat 3 nesne bulur.
+**Karşılaştır → Eşikleme**, Otsu ile adaptif eşiklemeyi karşılaştırır. **İkili Maskeyi Göster** morfolojik temizleme sonrası maskeleri, **Farkı Göster** ise her yönteme özgü ön plan bölgelerini gösterir. [Eşitsiz parlaklık örneğinde](demo/04-esitsiz-parlaklik.tif) Otsu 2, adaptif eşikleme 5 çekirdek bulur.
+
+**Karşılaştır → Filtre**, adaptif eşiklemeyi ve watershed'i sabit tutarak Gauss (σ=1) ile 3×3 medyan filtreyi karşılaştırır. **Filtrelenmiş Görüntüyü Göster** iki paneli de aynı parlaklık ölçeğindeki filtre çıktısına geçirir. [Gürültülü sentetik örnekte](demo/05-gurultulu-goruntu.tif) üç çekirdek var. Gauss kullanılan hat 20 nesne, medyan kullanılan hat 3 nesne bulur.
 
 | Sentetik örnek | Açık | Kapalı |
 | --- | ---: | ---: |
@@ -51,7 +53,7 @@ Filtre taraması kayıtlı watershed ayarıyla çalışır. Test kümesi koşumu
 
 ## Sunum demosu
 
-1. [Bitişik sentetik çekirdekleri](demo/02-bitisik-cekirdekler.tif) açıp **Analiz Et → İşlem Adımları** ile tek ön plan bölgesinin iki ayrı çekirdeğe dönüşmesini gösterin.
+1. [Bitişik sentetik çekirdekleri](demo/02-bitisik-cekirdekler.tif) açıp **Analiz Et → İncele → İşlem Adımları** ile tek ön plan bölgesinin iki ayrı çekirdeğe dönüşmesini gösterin.
 2. [A02_s1 görüntüsünü](demo/bbbc039/IXMtest_A02_s1_w1051DAA7C-7042-435F-99F0-1E847D9B42CB.tif) analiz edin ve [referans maskesini](demo/bbbc039/IXMtest_A02_s1_w1051DAA7C-7042-435F-99F0-1E847D9B42CB.png) açın. Sayım 110/110 iken IoU eşiği 0,5’ten 0,9’a çıktığında F1 0,955’ten 0,682’ye düşer.
 3. [Zor örnek A12_s7’yi](demo/bbbc039/IXMtest_A12_s7_w1EAEEA614-51ED-43B3-A4FF-088730911E4C.tif) ve [maskesini](demo/bbbc039/IXMtest_A12_s7_w1EAEEA614-51ED-43B3-A4FF-088730911E4C.png) açın. Referansta 69 çekirdek varken analiz 24 nesne bulur. **Nesne Alanları** ekranında eşiği 1000 piksel² yapınca 10 nesne işaretlenir. Ardından **Deney Sonuçları → Zorluk Düzeyleri** sekmesine geçin.
 
